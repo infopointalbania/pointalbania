@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { locales, localizedPath, type Locale } from '../../../i18n/config';
+import { getVendorDict, type VendorCategory, type VendorRegion } from '../../../i18n/vendorTranslations';
+import { vendors } from '../../../data/vendors';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params;
+const locale = lang as Locale;
+const vdict = getVendorDict(locale);
+const categories = Object.keys(vdict.categories) as VendorCategory[];
+const regions = Object.keys(vdict.regions) as VendorRegion[];
+---
+<BaseLayout locale={locale} path="vendors" title={vdict.directory.title} description={vdict.directory.lead}>
+  <section class="relative isolate overflow-hidden bg-brand-950 py-24 text-white sm:py-32">
+    <img src="/images/sarande.jpg" alt="Point Albania partners" class="absolute inset-0 h-full w-full object-cover opacity-40" />
+    <div class="absolute inset-0 bg-gradient-to-r from-brand-950/85 via-brand-950/55 to-brand-950/25"></div>
+    <div class="container-shell relative max-w-3xl">
+      <p class="text-xs font-semibold uppercase tracking-[0.28em] text-white/75">{vdict.directory.kicker}</p>
+      <h1 class="mt-5 font-serif text-4xl leading-tight sm:text-6xl">{vdict.directory.title}</h1>
+      <p class="mt-6 text-lg leading-8 text-white/85">{vdict.directory.lead}</p>
+    </div>
+  </section>
+
+  <section class="py-16 sm:py-20">
+    <div class="container-shell">
+      <div class="grid gap-4 rounded-2xl border border-black/5 bg-white p-5 shadow-sm md:grid-cols-3">
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-brand-700" for="v-search">{vdict.directory.search}</label>
+          <input id="v-search" type="search" class="field" placeholder={vdict.directory.search} />
+        </div>
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-brand-700" for="v-category">{vdict.directory.allCategories}</label>
+          <select id="v-category" class="field">
+            <option value="">{vdict.directory.allCategories}</option>
+            {categories.map((cat) => <option value={cat}>{vdict.categories[cat]}</option>)}
+          </select>
+        </div>
+        <div>
+          <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-brand-700" for="v-region">{vdict.directory.allRegions}</label>
+          <select id="v-region" class="field">
+            <option value="">{vdict.directory.allRegions}</option>
+            {regions.map((reg) => <option value={reg}>{vdict.regions[reg]}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <p id="v-count" class="mt-6 text-sm font-semibold text-ink/60">{vendors.length} {vdict.directory.results}</p>
+      <p id="v-empty" class="mt-10 hidden rounded-2xl bg-white p-10 text-center text-ink/70">{vdict.directory.empty}</p>
+
+      <div id="v-grid" class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {vendors.map((v) => (
+          <a
+            href={localizedPath(locale, `vendors/${v.slug}`)}
+            class="v-card card-hover group overflow-hidden rounded-2xl border border-black/5 bg-white no-underline"
+            data-category={v.category}
+            data-region={v.region}
+            data-search={`${v.name} ${v.location} ${v.summary[locale]}`.toLowerCase()}
+          >
+            <div class="relative">
+              <img src={v.image} alt={v.name} class="h-60 w-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
+              <span class="absolute start-4 top-4 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand-800">
+                {v.status === 'featured' ? vdict.badges.featured : v.status === 'partner' ? vdict.badges.partner : vdict.badges.example}
+              </span>
+            </div>
+            <div class="p-6">
+              <p class="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">{vdict.categories[v.category]} · {vdict.regions[v.region]}</p>
+              <h2 class="mt-3 font-serif text-2xl text-ink">{v.name}</h2>
+              <p class="mt-3 text-sm leading-7 text-ink/70">{v.summary[locale]}</p>
+              <span class="mt-5 inline-block text-sm font-semibold text-brand-700">{vdict.directory.view} →</span>
+            </div>
+          </a>
+        ))}
+      </div>
+
+      <div class="mt-16 rounded-3xl bg-brand-900 p-8 text-white sm:p-12">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-white/70">{vdict.directory.ctaKicker}</p>
+            <h2 class="mt-3 font-serif text-3xl sm:text-4xl">{vdict.directory.ctaTitle}</h2>
+            <p class="mt-4 max-w-2xl text-base leading-8 text-white/80">{vdict.directory.ctaText}</p>
+          </div>
+          <a href={localizedPath(locale, 'for-vendors')} class="shrink-0 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-brand-900 hover:bg-sand">{vdict.directory.ctaButton}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const search = document.getElementById('v-search');
+      const cat = document.getElementById('v-category');
+      const reg = document.getElementById('v-region');
+      const cards = Array.from(document.querySelectorAll('.v-card'));
+      const count = document.getElementById('v-count');
+      const empty = document.getElementById('v-empty');
+      const apply = () => {
+        const q = (search.value || '').trim().toLowerCase();
+        let shown = 0;
+        cards.forEach((card) => {
+          const ok = (!q || card.dataset.search.includes(q)) &&
+            (!cat.value || card.dataset.category === cat.value) &&
+            (!reg.value || card.dataset.region === reg.value);
+          card.classList.toggle('hidden', !ok);
+          if (ok) shown++;
+        });
+        count.textContent = shown + ' ' + (count.dataset.label || 'partners');
+        empty.classList.toggle('hidden', shown !== 0);
+      };
+      count.dataset.label = count.textContent.replace(/^\d+\s*/, '');
+      search.addEventListener('input', apply);
+      cat.addEventListener('change', apply);
+      reg.addEventListener('change', apply);
+    })();
+  </script>
+</BaseLayout>

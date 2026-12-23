@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { locales, localizedPath, type Locale } from '../../i18n/config';
+import { getDict } from '../../i18n/translations';
+import { getVendorDict } from '../../i18n/vendorTranslations';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params;
+const locale = lang as Locale;
+const dict = getDict(locale);
+const vdict = getVendorDict(locale);
+const page = dict.pages.contact;
+---
+<BaseLayout locale={locale} path="contact" title={page.title} description={page.lead}>
+  <section class="relative isolate overflow-hidden bg-brand-950 py-24 text-white sm:py-32">
+    <img src="/images/puke-winter.jpg" alt="Albania winter" class="absolute inset-0 h-full w-full object-cover opacity-40" />
+    <div class="absolute inset-0 bg-gradient-to-r from-brand-950/85 via-brand-950/55 to-brand-950/20"></div>
+    <div class="container-shell relative max-w-3xl">
+      <p class="text-xs font-semibold uppercase tracking-[0.28em] text-white/75">Point Albania</p>
+      <h1 class="mt-5 font-serif text-4xl sm:text-6xl">{page.title}</h1>
+      <p class="mt-6 text-lg leading-8 text-white/85">{page.lead}</p>
+    </div>
+  </section>
+
+  <section class="py-20 sm:py-24">
+    <div class="container-shell grid gap-8 lg:grid-cols-12">
+      <div class="space-y-6 lg:col-span-5">
+        <div class="rounded-2xl border border-black/5 bg-white p-7 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">Email</p>
+          <a href={`mailto:${page.email}`} class="mt-2 block font-serif text-2xl text-ink hover:text-brand-700">{page.email}</a>
+        </div>
+        <div class="rounded-2xl border border-black/5 bg-white p-7 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">WhatsApp</p>
+          <a href="https://wa.me/355690000000" class="mt-2 block font-serif text-2xl text-ink hover:text-brand-700">{page.whatsapp}</a>
+        </div>
+        <div class="rounded-2xl border border-black/5 bg-white p-7 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">{dict.footer.practical}</p>
+          <p class="mt-2 font-serif text-2xl text-ink">{page.location}</p>
+        </div>
+        <p class="text-sm leading-7 text-ink/65">{page.note}</p>
+      </div>
+      <div class="lg:col-span-7">
+        <form id="contact-form" class="space-y-5 rounded-3xl bg-white p-8 shadow-soft">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div><label class="mb-2 block text-sm font-semibold text-ink" for="c-name">{vdict.forVendors.name}</label><input id="c-name" name="name" required class="field" /></div>
+            <div><label class="mb-2 block text-sm font-semibold text-ink" for="c-email">{vdict.forVendors.email}</label><input id="c-email" name="email" type="email" required class="field" /></div>
+          </div>
+          <div><label class="mb-2 block text-sm font-semibold text-ink" for="c-msg">{vdict.forVendors.details}</label><textarea id="c-msg" name="message" rows="6" required class="field"></textarea></div>
+          <button type="submit" class="btn-primary">{vdict.forVendors.submit}</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    document.getElementById('contact-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.currentTarget;
+      const name = f.querySelector('#c-name').value;
+      const email = f.querySelector('#c-email').value;
+      const message = f.querySelector('#c-msg').value;
+      const subject = encodeURIComponent('Point Albania — Contact: ' + name);
+      const body = encodeURIComponent('Name: ' + name + '\nEmail: ' + email + '\n\n' + message);
+      window.location.href = 'mailto:info@pointalbania.com?subject=' + subject + '&body=' + body;
+    });
+  </script>
+</BaseLayout>

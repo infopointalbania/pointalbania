@@ -1,0 +1,150 @@
+---
+import '../styles/global.css';
+import { locales, localeNames, isRtl, localizedPath, type Locale } from '../i18n/config';
+import { getDict } from '../i18n/translations';
+import { getVendorDict } from '../i18n/vendorTranslations';
+
+interface Props {
+  locale: Locale;
+  title?: string;
+  description?: string;
+  path?: string;
+}
+
+const { locale, title, description, path = '' } = Astro.props;
+const dict = getDict(locale);
+const vdict = getVendorDict(locale);
+const rtl = isRtl(locale);
+const pageTitle = title ? `${title} | Point Albania` : dict.meta.title;
+const pageDesc = description ?? dict.meta.description;
+const canonical = new URL(localizedPath(locale, path), 'https://pointalbania.com').toString();
+const navItems = [
+  { key: 'seeDo', label: dict.nav.seeDo, href: 'see-do' },
+  { key: 'plan', label: dict.nav.plan, href: 'plan-your-stay' },
+  { key: 'places', label: dict.nav.places, href: 'places' },
+  { key: 'vendors', label: vdict.navVendors, href: 'vendors' },
+  { key: 'about', label: dict.nav.about, href: 'about' },
+  { key: 'contact', label: dict.nav.contact, href: 'contact' }
+] as const;
+---
+<!doctype html>
+<html lang={locale} dir={rtl ? 'rtl' : 'ltr'}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={pageDesc} />
+    <meta name="theme-color" content="#2f5558" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    {locales.map((l) => (
+      <link rel="alternate" hreflang={l} href={new URL(localizedPath(l, path), 'https://pointalbania.com').toString()} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={new URL(localizedPath('en', path), 'https://pointalbania.com').toString()} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDesc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="Point Albania" />
+    <meta property="og:image" content="https://pointalbania.com/images/sarande-mirror-beach.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Source+Sans+3:wght@400;500;600;700&family=Noto+Sans+Hebrew:wght@400;500;600;700&family=Noto+Serif+Hebrew:wght@500;700&display=swap" rel="stylesheet" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <header class="sticky top-0 z-50 border-b border-black/5 bg-sand/90 backdrop-blur">
+      <div class="container-shell flex items-center justify-between gap-4 py-3">
+        <a href={localizedPath(locale)} class="flex items-center text-ink no-underline">
+          <img src="/images/logo-header.png" alt="Point Albania" width="248" height="68" class="h-11 w-auto sm:h-12" />
+        </a>
+        <nav class="hidden items-center gap-5 xl:flex" aria-label="Primary">
+          {navItems.map((item) => (
+            <a href={localizedPath(locale, item.href)} class="text-sm font-semibold text-ink/80 hover:text-brand-700">{item.label}</a>
+          ))}
+        </nav>
+        <div class="flex items-center gap-3">
+          <details class="relative">
+            <summary class="list-none cursor-pointer rounded-full border border-black/10 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink/80 hover:border-brand-400">
+              {localeNames[locale]}
+            </summary>
+            <div class="absolute end-0 mt-2 z-50 w-44 rounded-xl border border-black/10 bg-white p-2 shadow-soft">
+              {locales.map((l) => (
+                <a href={localizedPath(l, path)} class={`block rounded-lg px-3 py-2 text-sm hover:bg-brand-50 ${l === locale ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink/80'}`}>
+                  {localeNames[l]}
+                </a>
+              ))}
+            </div>
+          </details>
+          <a href={localizedPath(locale, 'for-vendors')} class="hidden rounded-full bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 sm:inline-flex">
+            {vdict.home.become}
+          </a>
+          <button id="menu-btn" class="inline-flex rounded-full border border-black/10 p-2.5 xl:hidden" aria-label="Open menu" aria-controls="mobile-nav" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="mobile-nav" class="hidden border-t border-black/5 bg-sand xl:hidden">
+        <nav class="container-shell flex flex-col py-4" aria-label="Mobile">
+          {navItems.map((item) => (
+            <a href={localizedPath(locale, item.href)} class="py-3 text-sm font-semibold text-ink/80 hover:text-brand-700">{item.label}</a>
+          ))}
+          <a href={localizedPath(locale, 'for-vendors')} class="py-3 text-sm font-semibold text-brand-700">{vdict.home.become}</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="mt-20 bg-brand-950 text-white">
+      <div class="container-shell grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <img src="/images/logo-header.png" alt="Point Albania" width="248" height="68" class="h-12 w-auto brightness-0 invert" />
+          <p class="mt-4 max-w-xs text-sm leading-7 text-white/70">{dict.footer.tagline}</p>
+          <p class="mt-4 text-sm text-white/70">{dict.pages.contact.email}</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold uppercase tracking-[0.2em] text-white/60">{dict.footer.explore}</h3>
+          <ul class="mt-4 space-y-3 text-sm text-white/80">
+            <li><a class="hover:text-white" href={localizedPath(locale, 'see-do')}>{dict.nav.seeDo}</a></li>
+            <li><a class="hover:text-white" href={localizedPath(locale, 'places')}>{dict.nav.places}</a></li>
+            <li><a class="hover:text-white" href={localizedPath(locale, 'vendors')}>{vdict.navVendors}</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold uppercase tracking-[0.2em] text-white/60">{dict.footer.practical}</h3>
+          <ul class="mt-4 space-y-3 text-sm text-white/80">
+            <li><a class="hover:text-white" href={localizedPath(locale, 'plan-your-stay')}>{dict.nav.plan}</a></li>
+            <li><a class="hover:text-white" href={localizedPath(locale, 'for-vendors')}>{vdict.home.become}</a></li>
+            <li><a class="hover:text-white" href={localizedPath(locale, 'contact')}>{dict.nav.contact}</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold uppercase tracking-[0.2em] text-white/60">{dict.footer.legal}</h3>
+          <ul class="mt-4 space-y-3 text-sm text-white/80">
+            <li><a class="hover:text-white" href={localizedPath(locale, 'about')}>{dict.nav.about}</a></li>
+            <li><span class="text-white/70">{dict.footer.responsible}</span></li>
+            <li><span class="text-white/70">{dict.footer.privacy}</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="border-t border-white/10">
+        <div class="container-shell flex flex-col gap-2 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
+          <p>{dict.footer.rights}</p>
+          <p>{dict.footer.madeBy}</p>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const btn = document.getElementById('menu-btn');
+      const nav = document.getElementById('mobile-nav');
+      btn?.addEventListener('click', () => {
+        const open = nav?.classList.toggle('hidden') === false;
+        btn.setAttribute('aria-expanded', String(open));
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,135 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { locales, localizedPath, type Locale } from '../../i18n/config';
+import { getVendorDict, type VendorCategory, type VendorRegion } from '../../i18n/vendorTranslations';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params;
+const locale = lang as Locale;
+const f = getVendorDict(locale).forVendors;
+const categories = Object.keys(getVendorDict(locale).categories) as VendorCategory[];
+const regions = Object.keys(getVendorDict(locale).regions) as VendorRegion[];
+---
+<BaseLayout locale={locale} path="for-vendors" title={f.title} description={f.lead}>
+  <section class="relative isolate overflow-hidden bg-brand-950 py-24 text-white sm:py-32">
+    <img src="/images/kukes-sunset.png" alt="Point Albania" class="absolute inset-0 h-full w-full object-cover opacity-35" />
+    <div class="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-950/65 to-brand-950/25"></div>
+    <div class="container-shell relative max-w-3xl">
+      <p class="text-xs font-semibold uppercase tracking-[0.28em] text-white/75">{f.kicker}</p>
+      <h1 class="mt-5 font-serif text-4xl leading-tight sm:text-6xl">{f.title}</h1>
+      <p class="mt-6 text-lg leading-8 text-white/85">{f.lead}</p>
+      <div class="mt-9 flex flex-wrap gap-4">
+        <a href="#apply" class="rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-brand-900 hover:bg-sand">{f.formTitle}</a>
+        <a href={localizedPath(locale, 'vendors')} class="rounded-full border border-white/40 px-7 py-3.5 text-sm font-semibold text-white hover:bg-white/10">{getVendorDict(locale).navVendors}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-20 sm:py-24">
+    <div class="container-shell grid gap-10 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-6">
+        <p class="section-kicker">{f.offerKicker}</p>
+        <h2 class="section-title">{f.offerTitle}</h2>
+        <p class="mt-6 text-lg leading-9 text-ink/75">{f.offerText}</p>
+        <p class="mt-8 inline-flex rounded-full bg-brand-100 px-5 py-2.5 text-sm font-semibold text-brand-900">{f.gearNote}</p>
+        <p class="mt-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">{f.gearTitle}</p>
+      </div>
+      <div class="grid grid-cols-2 gap-4 lg:col-span-6">
+        <img src="/images/sarande-mirror-beach.jpg" alt="Point Albania aerial photography" class="h-72 w-full rounded-2xl object-cover" loading="lazy" />
+        <img src="/images/theth-spring.jpg" alt="Point Albania photography" class="mt-8 h-72 w-full rounded-2xl object-cover" loading="lazy" />
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-white py-20 sm:py-24">
+    <div class="container-shell">
+      <p class="section-kicker">{f.tiersTitle}</p>
+      <h2 class="section-title">{f.tiersTitle}</h2>
+      <div class="mt-10 grid gap-6 md:grid-cols-3">
+        {f.tiers.map((tier, i) => (
+          <article class={`rounded-2xl p-8 ${i === 0 ? 'bg-brand-900 text-white' : 'border border-black/5 bg-sand text-ink'}`}>
+            <span class={`text-xs font-semibold uppercase tracking-[0.2em] ${i === 0 ? 'text-white/70' : 'text-brand-700'}`}>0{i + 1}</span>
+            <h3 class="mt-5 font-serif text-2xl leading-tight">{tier.name}</h3>
+            <p class={`mt-4 text-sm leading-7 ${i === 0 ? 'text-white/80' : 'text-ink/70'}`}>{tier.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="py-20 sm:py-24">
+    <div class="container-shell">
+      <p class="section-kicker">{f.stepsTitle}</p>
+      <h2 class="section-title">{f.stepsTitle}</h2>
+      <div class="mt-10 grid gap-6 md:grid-cols-3">
+        {f.steps.map((step, i) => (
+          <div class="rounded-2xl border border-black/5 bg-white p-7 shadow-sm">
+            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800">{i + 1}</div>
+            <h3 class="mt-5 font-serif text-2xl text-ink">{step.title}</h3>
+            <p class="mt-3 text-sm leading-7 text-ink/70">{step.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="apply" class="bg-white py-20 sm:py-24">
+    <div class="container-shell grid gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <p class="section-kicker">{f.kicker}</p>
+        <h2 class="section-title">{f.formTitle}</h2>
+        <p class="mt-5 text-base leading-8 text-ink/70">{f.formText}</p>
+        <p class="mt-6 text-xs leading-6 text-ink/55">{f.note}</p>
+      </div>
+      <div class="lg:col-span-8">
+        <form id="vendor-form" class="space-y-5 rounded-3xl border border-black/5 bg-sand p-8 shadow-soft">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-name">{f.name}</label><input id="f-name" name="name" required class="field" /></div>
+            <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-business">{f.business}</label><input id="f-business" name="business" required class="field" /></div>
+          </div>
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-category">{f.category}</label><select id="f-category" name="category" required class="field"><option value="">{getVendorDict(locale).directory.allCategories}</option>{categories.map((c) => <option value={c}>{getVendorDict(locale).categories[c]}</option>)}</select></div>
+            <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-region">{f.region}</label><select id="f-region" name="region" required class="field"><option value="">{getVendorDict(locale).directory.allRegions}</option>{regions.map((r) => <option value={r}>{getVendorDict(locale).regions[r]}</option>)}</select></div>
+          </div>
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-website">{f.website}</label><input id="f-website" name="website" type="url" class="field" /></div>
+            <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-phone">{f.phone}</label><input id="f-phone" name="phone" class="field" /></div>
+          </div>
+          <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-email">{f.email}</label><input id="f-email" name="email" type="email" required class="field" /></div>
+          <label class="flex items-start gap-3 rounded-xl bg-white p-4 text-sm text-ink/80">
+            <input id="f-shoot" name="shoot" type="checkbox" checked class="mt-1 h-4 w-4 accent-brand-700" />
+            <span>{f.shoot}</span>
+          </label>
+          <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-details">{f.details}</label><textarea id="f-details" name="details" rows="5" class="field"></textarea></div>
+          <button type="submit" class="btn-primary">{f.submit}</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline define:vars={{ submitLabel: f.submit }}>
+    document.getElementById('vendor-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.currentTarget;
+      const val = (id) => f.querySelector('#' + id).value;
+      const lines = [
+        'Name: ' + val('f-name'),
+        'Business: ' + val('f-business'),
+        'Category: ' + val('f-category'),
+        'Region: ' + val('f-region'),
+        'Website: ' + val('f-website'),
+        'Phone / WhatsApp: ' + val('f-phone'),
+        'Email: ' + val('f-email'),
+        'Free photo & video shoot: ' + (f.querySelector('#f-shoot').checked ? 'YES' : 'NO'),
+        '',
+        val('f-details')
+      ];
+      const subject = encodeURIComponent('Point Albania — Vendor application: ' + val('f-business'));
+      const body = encodeURIComponent(lines.join('\n'));
+      window.location.href = 'mailto:info@pointalbania.com?subject=' + subject + '&body=' + body;
+    });
+  </script>
+</BaseLayout>

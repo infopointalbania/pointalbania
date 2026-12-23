@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { locales, type Locale } from '../../i18n/config';
+import { getDict } from '../../i18n/translations';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params;
+const locale = lang as Locale;
+const page = getDict(locale).pages.places;
+---
+<BaseLayout locale={locale} path="places" title={page.title} description={page.lead}>
+  <section class="relative isolate overflow-hidden bg-brand-950 py-24 text-white sm:py-32">
+    <img src="/images/sarande-mirror-beach.jpg" alt="Albania coast" class="absolute inset-0 h-full w-full object-cover opacity-40" />
+    <div class="absolute inset-0 bg-gradient-to-r from-brand-950/85 via-brand-950/55 to-brand-950/20"></div>
+    <div class="container-shell relative max-w-3xl">
+      <p class="text-xs font-semibold uppercase tracking-[0.28em] text-white/75">Point Albania</p>
+      <h1 class="mt-5 font-serif text-4xl sm:text-6xl">{page.title}</h1>
+      <p class="mt-6 text-lg leading-8 text-white/85">{page.lead}</p>
+    </div>
+  </section>
+
+  <section class="py-20 sm:py-24">
+    <div class="container-shell grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {page.items.map((item) => (
+        <article class="card-hover overflow-hidden rounded-2xl border border-black/5 bg-white">
+          <img src={item.image} alt={item.title} class="h-64 w-full object-cover" loading="lazy" />
+          <div class="p-6">
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">{item.tag}</p>
+            <h2 class="mt-3 font-serif text-2xl text-ink">{item.title}</h2>
+            <p class="mt-3 text-sm leading-7 text-ink/70">{item.text}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
