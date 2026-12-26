@@ -2,17 +2,17 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { locales, localizedPath, type Locale } from '../../../i18n/config';
 import { getVendorDict, type VendorCategory, type VendorRegion } from '../../../i18n/vendorTranslations';
-import { vendors } from '../../../data/vendors';
+import { listVendors, localized } from '../../../lib/db';
 
-export function getStaticPaths() {
-  return locales.map((lang) => ({ params: { lang } }));
-}
+export const prerender = false;
 
-const { lang } = Astro.params;
-const locale = lang as Locale;
+const langParam = Astro.params.lang || '';
+if (!locales.includes(langParam as Locale)) return new Response('Not found', { status: 404 });
+const locale = langParam as Locale;
 const vdict = getVendorDict(locale);
 const categories = Object.keys(vdict.categories) as VendorCategory[];
 const regions = Object.keys(vdict.regions) as VendorRegion[];
+const vendors = listVendors();
 ---
 <BaseLayout locale={locale} path="vendors" title={vdict.directory.title} description={vdict.directory.lead}>
   <section class="relative isolate overflow-hidden bg-brand-950 py-24 text-white sm:py-32">
@@ -58,7 +58,7 @@ const regions = Object.keys(vdict.regions) as VendorRegion[];
             class="v-card card-hover group overflow-hidden rounded-2xl border border-black/5 bg-white no-underline"
             data-category={v.category}
             data-region={v.region}
-            data-search={`${v.name} ${v.location} ${v.summary[locale]}`.toLowerCase()}
+            data-search={`${v.name} ${v.location} ${localized(v.summary, locale)}`.toLowerCase()}
           >
             <div class="relative">
               <img src={v.image} alt={v.name} class="h-60 w-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
@@ -69,7 +69,7 @@ const regions = Object.keys(vdict.regions) as VendorRegion[];
             <div class="p-6">
               <p class="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">{vdict.categories[v.category]} · {vdict.regions[v.region]}</p>
               <h2 class="mt-3 font-serif text-2xl text-ink">{v.name}</h2>
-              <p class="mt-3 text-sm leading-7 text-ink/70">{v.summary[locale]}</p>
+              <p class="mt-3 text-sm leading-7 text-ink/70">{localized(v.summary, locale)}</p>
               <span class="mt-5 inline-block text-sm font-semibold text-brand-700">{vdict.directory.view} →</span>
             </div>
           </a>

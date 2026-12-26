@@ -1,17 +1,23 @@
 import { defineConfig } from 'astro/config';
 import tailwind from '@astrojs/tailwind';
-import sitemap from '@astrojs/sitemap';
+import node from '@astrojs/node';
 
 export default defineConfig({
   site: 'https://pointalbania.com',
-  output: 'static',
-  integrations: [tailwind(), sitemap()],
+  output: 'server',
+  adapter: node({ mode: 'standalone' }),
+  security: {
+    allowedDomains: [
+      { hostname: 'pointalbania.com', protocol: 'https' },
+      { hostname: 'www.pointalbania.com', protocol: 'https' },
+      { hostname: 'localhost', protocol: 'http' },
+      { hostname: '127.0.0.1', protocol: 'http' }
+    ]
+  },
+  integrations: [tailwind()],
   i18n: {
     defaultLocale: 'en',
     locales: ['en', 'sq', 'fr', 'it', 'de', 'ru', 'he'],
-    routing: {
-      prefixDefaultLocale: true,
-      redirectToDefaultLocale: false
-    }
+    routing: 'manual'
   }
 });

@@ -25,7 +25,7 @@ export type VendorDict = {
     stepsTitle: string; steps: { title: string; text: string }[];
     formTitle: string; formText: string; name: string; business: string; category: string;
     region: string; website: string; phone: string; email: string; shoot: string;
-    details: string; submit: string; note: string;
+    details: string; submit: string; submitting: string; submitSuccess: string; submitError: string; note: string;
   };
   categories: Record<VendorCategory, string>;
   regions: Record<VendorRegion, string>;
@@ -77,6 +77,9 @@ export const vendorTranslations: Record<Locale, VendorDict> = {
       website: 'Website or social link', phone: 'Phone / WhatsApp', email: 'Email',
       shoot: 'Yes, I want the free photo & video shoot', details: 'Tell us about your business',
       submit: 'Send application',
+      submitting: 'Sending…',
+      submitSuccess: 'Thank you! Your application has been received. We will review it and get back to you.',
+      submitError: 'Could not send your application. Please check the fields and try again.',
       note: 'We review every application to keep the network curated and trustworthy. Your details are used only to contact you about this partnership.'
     },
     categories: { hotel: 'Hotels', guesthouse: 'Guesthouses & Airbnbs', 'car-rental': 'Car rental & transfers', 'private-guide': 'Private guides & tours', restaurant: 'Restaurants & cafés', 'beach-club': 'Beach clubs & experiences' },
@@ -128,6 +131,9 @@ export const vendorTranslations: Record<Locale, VendorDict> = {
       website: 'Websiti ose rrjeti social', phone: 'Tel / WhatsApp', email: 'Email',
       shoot: 'Po, dua shërbimin falas foto & video', details: 'Tregoni na për biznesin tuaj',
       submit: 'Dërgo aplikimin',
+      submitting: 'Duke dërguar…',
+      submitSuccess: 'Faleminderit! Aplikimi juaj u pranua. Do ta shqyrtojmë dhe do t’ju kontaktojmë.',
+      submitError: 'Aplikimi nuk u dërgua. Kontrolloni fushat dhe provoni përsëri.',
       note: 'Shqyrtojmë çdo aplikim për të mbajtur rrjetin cilësor dhe të besueshëm. Të dhënat përdoren vetëm për t’ju kontaktuar.'
     },
     categories: { hotel: 'Hotele', guesthouse: 'Shtëpi mikpritjeje & Airbnb', 'car-rental': 'Makina me qira & transfer', 'private-guide': 'Guide private & ture', restaurant: 'Restorante & kafene', 'beach-club': 'Klube plazhi & përvoja' },
@@ -179,6 +185,9 @@ export const vendorTranslations: Record<Locale, VendorDict> = {
       website: 'Site web ou réseau social', phone: 'Téléphone / WhatsApp', email: 'E-mail',
       shoot: 'Oui, je souhaite le shooting photo & vidéo gratuit', details: 'Parlez-nous de votre activité',
       submit: 'Envoyer la candidature',
+      submitting: 'Envoi…',
+      submitSuccess: 'Merci ! Votre candidature a été reçue. Nous l’examinerons et vous recontacterons.',
+      submitError: 'Impossible d’envoyer votre candidature. Vérifiez les champs et réessayez.',
       note: 'Chaque candidature est vérifiée pour garantir la qualité du réseau. Vos données servent uniquement à vous recontacter.'
     },
     categories: { hotel: 'Hôtels', guesthouse: 'Maisons d’hôtes & Airbnb', 'car-rental': 'Location de voiture & transferts', 'private-guide': 'Guides privés & excursions', restaurant: 'Restaurants & cafés', 'beach-club': 'Clubs de plage & expériences' },
@@ -230,6 +239,9 @@ export const vendorTranslations: Record<Locale, VendorDict> = {
       website: 'Sito web o social', phone: 'Telefono / WhatsApp', email: 'Email',
       shoot: 'Sì, voglio lo shooting foto & video gratuito', details: 'Raccontaci la tua attività',
       submit: 'Invia candidatura',
+      submitting: 'Invio…',
+      submitSuccess: 'Grazie! La tua candidatura è stata ricevuta. La esamineremo e ti ricontatteremo.',
+      submitError: 'Impossibile inviare la candidatura. Controlla i campi e riprova.',
       note: 'Verifichiamo ogni candidatura per mantenere una rete curata. I tuoi dati servono solo a contattarti.'
     },
     categories: { hotel: 'Hotel', guesthouse: 'Guesthouse & Airbnb', 'car-rental': 'Noleggio auto & transfer', 'private-guide': 'Guide private & tour', restaurant: 'Ristoranti & caffè', 'beach-club': 'Beach club & esperienze' },
@@ -281,6 +293,9 @@ export const vendorTranslations: Record<Locale, VendorDict> = {
       website: 'Webseite oder Social Media', phone: 'Telefon / WhatsApp', email: 'E-Mail',
       shoot: 'Ja, ich möchte das kostenlose Foto- & Videoshooting', details: 'Erzählen Sie uns von Ihrem Unternehmen',
       submit: 'Bewerbung senden',
+      submitting: 'Wird gesendet…',
+      submitSuccess: 'Danke! Ihre Bewerbung ist eingegangen. Wir prüfen sie und melden uns bei Ihnen.',
+      submitError: 'Die Bewerbung konnte nicht gesendet werden. Bitte prüfen Sie die Felder und versuchen Sie es erneut.',
       note: 'Wir prüfen jede Bewerbung, um das Netzwerk hochwertig zu halten. Ihre Daten dienen nur der Kontaktaufnahme.'
     },
     categories: { hotel: 'Hotels', guesthouse: 'Gästehäuser & Airbnb', 'car-rental': 'Mietwagen & Transfers', 'private-guide': 'Private Guides & Touren', restaurant: 'Restaurants & Cafés', 'beach-club': 'Beachclubs & Erlebnisse' },
@@ -332,6 +347,9 @@ export const vendorTranslations: Record<Locale, VendorDict> = {
       website: 'Сайт или соцсети', phone: 'Телефон / WhatsApp', email: 'Email',
       shoot: 'Да, хочу бесплатную фото- и видеосъёмку', details: 'Расскажите о вашем бизнесе',
       submit: 'Отправить заявку',
+      submitting: 'Отправка…',
+      submitSuccess: 'Спасибо! Ваша заявка получена. Мы рассмотрим её и свяжемся с вами.',
+      submitError: 'Не удалось отправить заявку. Проверьте поля и попробуйте снова.',
       note: 'Мы проверяем каждую заявку, чтобы сеть оставалась качественной. Данные используются только для связи с вами.'
     },
     categories: { hotel: 'Отели', guesthouse: 'Гостевые дома & Airbnb', 'car-rental': 'Прокат авто & трансферы', 'private-guide': 'Частные гиды & туры', restaurant: 'Рестораны & кафе', 'beach-club': 'Пляжные клубы & впечатления' },
@@ -383,6 +401,9 @@ export const vendorTranslations: Record<Locale, VendorDict> = {
       website: 'אתר או רשת חברתית', phone: 'טלפון / וואטסאפ', email: 'אימייל',
       shoot: 'כן, אני רוצה את הצילום החינמי', details: 'ספרו לנו על העסק',
       submit: 'שליחת מועמדות',
+      submitting: 'שולח…',
+      submitSuccess: 'תודה! המועמדות שלכם התקבלה. נבדוק אותה וניצור עמכם קשר.',
+      submitError: 'לא ניתן היה לשלוח את המועמדות. בדקו את השדות ונסו שוב.',
       note: 'אנחנו בודקים כל בקשה כדי לשמור על רשת איכותית. הפרטים ישמשו רק ליצירת קשר איתכם.'
     },
     categories: { hotel: 'מלונות', guesthouse: 'אכסניות & Airbnb', 'car-rental': 'השכרת רכב & העברות', 'private-guide': 'מדריכים פרטיים & טיולים', restaurant: 'מסעדות & בתי קפה', 'beach-club': 'מועדוני חוף & חוויות' },

@@ -1,0 +1,807 @@
+---
+import '../../styles/global.css';
+import { getAdmin } from '../../lib/auth';
+import { listApplications, listVendors } from '../../lib/db';
+import { locales, localeNames } from '../../i18n/config';
+import { getVendorDict } from '../../i18n/vendorTranslations';
+
+export const prerender = false;
+
+const admin = getAdmin(Astro);
+const vendors = admin ? listVendors() : [];
+const applications = admin ? listApplications() : [];
+const pendingCount = applications.filter((a) => a.status === 'pending').length;
+const dict = getVendorDict('en');
+const categories = dict.categories;
+const regions = dict.regions;
+
+const initialData = {
+  vendors,
+  applications,
+  categories,
+  regions,
+  locales,
+  localeNames,
+  pendingCount
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin | Point Albania</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-sand text-ink">
+    <script type="application/json" id="admin-data" set:html={JSON.stringify(initialData)} />
+
+    {!admin ? (
+      <main class="flex min-h-screen items-center justify-center px-4 py-12">
+        <div class="w-full max-w-md rounded-3xl border border-black/5 bg-white p-8 shadow-soft sm:p-10">
+          <img src="/images/logo-header.png" alt="Point Albania" class="h-12 w-auto" />
+          <h1 class="mt-8 font-serif text-3xl text-ink">Admin dashboard</h1>
+          <p class="mt-2 text-sm text-ink/65">Sign in to manage listings and partner applications.</p>
+          <form id="login-form" class="mt-8 space-y-5">
+            <div>
+              <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-brand-700" for="login-user">Username</label>
+              <input id="login-user" name="username" autocomplete="username" required class="field" />
+            </div>
+            <div>
+              <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-brand-700" for="login-pass">Password</label>
+              <input id="login-pass" name="password" type="password" autocomplete="current-password" required class="field" />
+            </div>
+            <p id="login-error" class="hidden rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800"></p>
+            <button id="login-submit" type="submit" class="btn-primary w-full">Sign in</button>
+          </form>
+        </div>
+      </main>
+    ) : (
+      <div class="min-h-screen">
+        <header class="sticky top-0 z-40 border-b border-black/5 bg-white/95 backdrop-blur">
+          <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div class="flex items-center gap-4">
+              <img src="/images/logo-header.png" alt="Point Albania" class="h-10 w-auto" />
+              <span class="rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand-900">Admin</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <a href="/en/" target="_blank" rel="noopener" class="rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-ink/80 hover:border-brand-400">View site ↗</a>
+              <button id="logout-btn" type="button" class="rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-ink/80 hover:border-brand-400">Log out</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          {admin.is_default === 1 && (
+            <div class="mb-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm leading-7 text-amber-950">
+              <strong>Security first:</strong> you are still using the default password. Open <b>Settings</b> and change it now.
+            </div>
+          )}
+
+          <div id="toast" class="mb-6 hidden rounded-2xl px-5 py-3 text-sm font-medium"></div>
+
+          <nav class="mb-8 flex flex-wrap gap-2" aria-label="Admin sections">
+            <button data-tab="listings" type="button" class="tab-btn rounded-full px-5 py-2.5 text-sm font-semibold">Listings</button>
+            <button data-tab="editor" type="button" class="tab-btn rounded-full px-5 py-2.5 text-sm font-semibold">New listing</button>
+            <button data-tab="applications" type="button" class="tab-btn rounded-full px-5 py-2.5 text-sm font-semibold">
+              Applications {pendingCount > 0 && <span id="pending-badge" class="ms-1 inline-block rounded-full bg-brand-700 px-2 py-0.5 text-xs text-white">{pendingCount}</span>}
+            </button>
+            <button data-tab="settings" type="button" class="tab-btn rounded-full px-5 py-2.5 text-sm font-semibold">Settings</button>
+          </nav>
+
+          <!-- LISTINGS -->
+          <section id="tab-listings" class="admin-panel">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 class="font-serif text-3xl text-ink">Business listings</h1>
+                <p class="mt-1 text-sm text-ink/65">Changes appear on the website immediately. Nothing needs to be rebuilt.</p>
+              </div>
+              <button id="new-listing-btn" type="button" class="btn-primary">+ Add listing</button>
+            </div>
+
+            <div class="mb-5 grid gap-3 rounded-2xl border border-black/5 bg-white p-4 shadow-sm sm:grid-cols-3">
+              <input id="list-search" type="search" class="field" placeholder="Search name, place…" />
+              <select id="list-status" class="field">
+                <option value="">All statuses</option>
+                <option value="featured">Featured partner</option>
+                <option value="partner">Verified partner</option>
+                <option value="preview">Preview profile</option>
+              </select>
+              <div id="list-count" class="flex items-center text-sm font-semibold text-ink/60"></div>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border border-black/5 bg-white shadow-sm">
+              <table class="w-full min-w-[760px] text-start text-sm">
+                <thead class="border-b border-black/5 bg-sand/60 text-xs uppercase tracking-[0.14em] text-ink/60">
+                  <tr>
+                    <th class="px-4 py-3 text-start font-semibold">Listing</th>
+                    <th class="px-4 py-3 text-start font-semibold">Category / Region</th>
+                    <th class="px-4 py-3 text-start font-semibold">Status</th>
+                    <th class="px-4 py-3 text-start font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="vendor-rows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- EDITOR -->
+          <section id="tab-editor" class="admin-panel hidden">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 id="editor-title" class="font-serif text-3xl text-ink">New listing</h1>
+                <p class="mt-1 text-sm text-ink/65">Fill in English first, then add the other 6 languages. Empty translations fall back to English.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <a id="view-listing-link" href="#" target="_blank" rel="noopener" class="hidden rounded-full border border-black/10 bg-white px-5 py-2.5 text-sm font-semibold text-ink/80">View live ↗</a>
+                <button id="editor-cancel" type="button" class="rounded-full border border-black/10 bg-white px-5 py-2.5 text-sm font-semibold text-ink/80">Cancel</button>
+              </div>
+            </div>
+
+            <form id="vendor-form" class="space-y-6">
+              <input type="hidden" id="v-id" />
+
+              <div class="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+                <h2 class="font-serif text-2xl text-ink">Business details</h2>
+                <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  <div class="sm:col-span-2">
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-name">Business name *</label>
+                    <input id="v-name" required class="field" />
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-slug">URL slug</label>
+                    <input id="v-slug" class="field" placeholder="auto-generated" />
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-category">Category *</label>
+                    <select id="v-category" required class="field"></select>
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-region">Region *</label>
+                    <select id="v-region" required class="field"></select>
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-location">Location / city</label>
+                    <input id="v-location" class="field" placeholder="Sarandë" />
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-status">Listing tier</label>
+                    <select id="v-status" class="field">
+                      <option value="preview">Preview profile (clearly labeled)</option>
+                      <option value="partner">Verified partner (free)</option>
+                      <option value="featured">Featured partner (paid)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-website">Website</label>
+                    <input id="v-website" type="url" class="field" placeholder="https://…" />
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-whatsapp">WhatsApp number</label>
+                    <input id="v-whatsapp" class="field" placeholder="+355…" />
+                  </div>
+                  <div class="sm:col-span-2 lg:col-span-3">
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-email">Business contact email (private — shown only here)</label>
+                    <input id="v-email" type="email" class="field" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+                <h2 class="font-serif text-2xl text-ink">Photos</h2>
+                <div class="mt-6 grid gap-6 lg:grid-cols-2">
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="v-image">Main photo URL</label>
+                    <input id="v-image" class="field" placeholder="/images/sarande.jpg" />
+                    <label class="mt-3 inline-block cursor-pointer rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-ink/80 hover:border-brand-400">
+                      Upload main photo
+                      <input id="v-image-upload" type="file" accept="image/*" class="hidden" />
+                    </label>
+                    <div id="v-image-preview" class="mt-3 h-40 w-full overflow-hidden rounded-xl bg-sand"></div>
+                  </div>
+                  <div>
+                    <p class="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Gallery photos</p>
+                    <div id="v-gallery-list" class="flex flex-wrap gap-3"></div>
+                    <label class="mt-3 inline-block cursor-pointer rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-ink/80 hover:border-brand-400">
+                      + Upload gallery photos
+                      <input id="v-gallery-upload" type="file" accept="image/*" multiple class="hidden" />
+                    </label>
+                    <p class="mt-2 text-xs text-ink/55">You can also paste an image URL below.</p>
+                    <div class="mt-2 flex gap-2">
+                      <input id="v-gallery-url" class="field" placeholder="/images/…" />
+                      <button id="v-gallery-add" type="button" class="rounded-full border border-black/10 px-4 text-sm font-semibold">Add</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+                <h2 class="font-serif text-2xl text-ink">Content in 7 languages</h2>
+                <div id="lang-tabs" class="mt-5 flex flex-wrap gap-2"></div>
+                <div id="lang-panels" class="mt-6 space-y-5"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <button id="v-save" type="submit" class="btn-primary">Save listing</button>
+                <button id="v-delete" type="button" class="hidden rounded-full border border-red-200 bg-red-50 px-6 py-3 text-sm font-semibold text-red-800 hover:bg-red-100">Delete listing</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- APPLICATIONS -->
+          <section id="tab-applications" class="admin-panel hidden">
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 class="font-serif text-3xl text-ink">Business applications</h1>
+                <p class="mt-1 text-sm text-ink/65">Review submissions from the “For vendors” form. Approving creates an editable listing.</p>
+              </div>
+              <select id="app-filter" class="field w-auto">
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="">All</option>
+              </select>
+            </div>
+            <div id="applications-list" class="space-y-4"></div>
+          </section>
+
+          <!-- SETTINGS -->
+          <section id="tab-settings" class="admin-panel hidden">
+            <div class="grid gap-6 lg:grid-cols-2">
+              <div class="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+                <h1 class="font-serif text-2xl text-ink">Change admin password</h1>
+                <form id="password-form" class="mt-6 space-y-4">
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="pw-current">Current password</label>
+                    <input id="pw-current" type="password" required class="field" autocomplete="current-password" />
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="pw-next">New password (min 10 characters)</label>
+                    <input id="pw-next" type="password" required minlength="10" class="field" autocomplete="new-password" />
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="pw-confirm">Confirm new password</label>
+                    <input id="pw-confirm" type="password" required minlength="10" class="field" autocomplete="new-password" />
+                  </div>
+                  <button type="submit" class="btn-primary">Update password</button>
+                </form>
+              </div>
+              <div class="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+                <h2 class="font-serif text-2xl text-ink">Database & backups</h2>
+                <p class="mt-4 text-sm leading-7 text-ink/75">
+                  All listings, applications and uploaded photos are stored on your VPS in the persistent folder
+                  <code class="rounded bg-sand px-1.5 py-0.5 text-xs">/app/data</code>.
+                </p>
+                <ul class="mt-4 space-y-2 text-sm leading-7 text-ink/75">
+                  <li>• <code class="rounded bg-sand px-1.5 py-0.5 text-xs">/app/data/pointalbania.db</code> — SQLite database</li>
+                  <li>• <code class="rounded bg-sand px-1.5 py-0.5 text-xs">/app/data/uploads/</code> — uploaded images</li>
+                </ul>
+                <p class="mt-4 text-sm leading-7 text-ink/75">
+                  To back up, copy that folder to a safe place (for example with <code class="rounded bg-sand px-1.5 py-0.5 text-xs">cp -r /app/data /root/pointalbania-backup</code> on your server). GitHub only holds the code, not your data.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    )}
+
+    <script>
+      type Localized = Record<string, string>;
+      type LocalizedList = Record<string, string[]>;
+      type Vendor = {
+        id: number; slug: string; name: string; category: string; region: string; location: string;
+        status: string; season: Localized; summary: Localized; description: Localized;
+        highlights: LocalizedList; image: string; gallery: string[];
+        website: string; whatsapp: string; contact_email: string;
+      };
+      type Application = {
+        id: number; status: string; contact_name: string; business_name: string; category: string;
+        region: string; location: string; email: string; phone: string; whatsapp: string;
+        website: string; details: string; shoot: number; locale: string; created_at: string; vendor_id: number | null;
+      };
+
+      const dataEl = document.getElementById('admin-data');
+      if (dataEl) {
+        const data = JSON.parse(dataEl.textContent || '{}') as {
+          vendors: Vendor[]; applications: Application[];
+          categories: Record<string, string>; regions: Record<string, string>;
+          locales: string[]; localeNames: Record<string, string>; pendingCount: number;
+        };
+
+        let vendors: Vendor[] = data.vendors;
+        let applications: Application[] = data.applications;
+        let gallery: string[] = [];
+        let activeLang = 'en';
+        let pendingCount = data.pendingCount;
+
+        const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
+        const input = (id: string) => document.getElementById(id) as HTMLInputElement | null;
+        const select = (id: string) => document.getElementById(id) as HTMLSelectElement | null;
+        const esc = (s: string | null | undefined) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c] || c));
+
+        function toast(msg: string, error = false) {
+          const el = $('toast');
+          if (!el) return;
+          el.textContent = msg;
+          el.className = error
+            ? 'mb-6 rounded-2xl bg-red-50 px-5 py-3 text-sm font-medium text-red-800'
+            : 'mb-6 rounded-2xl bg-brand-100 px-5 py-3 text-sm font-medium text-brand-900';
+          el.classList.remove('hidden');
+        }
+
+        async function api(url: string, options: RequestInit = {}) {
+          const res = await fetch(url, options);
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(body.error || 'Request failed');
+          return body;
+        }
+
+        function setTab(tab: string) {
+          document.querySelectorAll<HTMLElement>('.admin-panel').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + tab));
+          document.querySelectorAll<HTMLElement>('.tab-btn').forEach((b) => {
+            const active = b.dataset.tab === tab;
+            b.className = 'tab-btn rounded-full px-5 py-2.5 text-sm font-semibold ' +
+              (active ? 'bg-brand-900 text-white' : 'border border-black/10 bg-white text-ink/80 hover:border-brand-400');
+          });
+          if (tab === 'editor') renderLangTabs();
+          if (tab === 'applications') renderApplications();
+        }
+
+        document.querySelectorAll<HTMLElement>('.tab-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            if (b.dataset.tab === 'editor' && !input('v-id')?.value) resetEditor();
+            setTab(b.dataset.tab || 'listings');
+          })
+        );
+
+        // Login
+        $('login-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const err = $('login-error');
+          const btn = $('login-submit') as HTMLButtonElement | null;
+          err?.classList.add('hidden');
+          if (btn) btn.disabled = true;
+          try {
+            await api('/api/admin/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: input('login-user')?.value, password: input('login-pass')?.value })
+            });
+            location.reload();
+          } catch (error) {
+            if (err) { err.textContent = (error as Error).message; err.classList.remove('hidden'); }
+            if (btn) btn.disabled = false;
+          }
+        });
+
+        $('logout-btn')?.addEventListener('click', async () => {
+          await fetch('/api/admin/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          location.reload();
+        });
+
+        // Listings table
+        function statusLabel(status: string) {
+          if (status === 'featured') return 'Featured partner';
+          if (status === 'partner') return 'Verified partner';
+          return 'Preview profile';
+        }
+
+        function renderVendors() {
+          const tbody = $('vendor-rows');
+          if (!tbody) return;
+          const q = (input('list-search')?.value || '').trim().toLowerCase();
+          const status = select('list-status')?.value || '';
+          const list = vendors.filter((v) =>
+            (!status || v.status === status) &&
+            (!q || (v.name + ' ' + v.location + ' ' + v.slug).toLowerCase().includes(q))
+          );
+          const count = $('list-count');
+          if (count) count.textContent = list.length + ' of ' + vendors.length + ' listings';
+          if (list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-ink/60">No listings found.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = list.map((v) => `
+            <tr class="border-b border-black/5 align-middle">
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-3">
+                  <img src="${esc(v.image)}" alt="" class="h-14 w-16 rounded-lg object-cover" />
+                  <div>
+                    <div class="font-semibold text-ink">${esc(v.name)}</div>
+                    <div class="text-xs text-ink/50">/en/vendors/${esc(v.slug)}/</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3 text-ink/75">${esc(data.categories[v.category] || v.category)}<div class="text-xs text-ink/50">${esc(data.regions[v.region] || v.region)} · ${esc(v.location)}</div></td>
+              <td class="px-4 py-3"><span class="inline-block rounded-full px-3 py-1 text-xs font-semibold ${v.status === 'featured' ? 'bg-brand-900 text-white' : v.status === 'partner' ? 'bg-brand-100 text-brand-900' : 'bg-sand text-ink/70'}">${statusLabel(v.status)}</span></td>
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap gap-2">
+                  <button data-edit="${v.id}" type="button" class="rounded-full border border-black/10 px-3 py-1.5 text-xs font-semibold hover:border-brand-400">Edit</button>
+                  <button data-feature="${v.id}" type="button" class="rounded-full border border-black/10 px-3 py-1.5 text-xs font-semibold hover:border-brand-400">${v.status === 'featured' ? 'Unfeature' : 'Feature'}</button>
+                  <button data-dup="${v.id}" type="button" class="rounded-full border border-black/10 px-3 py-1.5 text-xs font-semibold hover:border-brand-400">Duplicate</button>
+                  <button data-del="${v.id}" type="button" class="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800">Delete</button>
+                </div>
+              </td>
+            </tr>
+          `).join('');
+
+          tbody.querySelectorAll<HTMLElement>('[data-edit]').forEach((b) => b.addEventListener('click', () => loadVendor(Number(b.dataset.edit))));
+          tbody.querySelectorAll<HTMLElement>('[data-feature]').forEach((b) => b.addEventListener('click', () => toggleFeatured(Number(b.dataset.feature))));
+          tbody.querySelectorAll<HTMLElement>('[data-dup]').forEach((b) => b.addEventListener('click', () => duplicateVendor(Number(b.dataset.dup))));
+          tbody.querySelectorAll<HTMLElement>('[data-del]').forEach((b) => b.addEventListener('click', () => deleteVendor(Number(b.dataset.del))));
+        }
+
+        input('list-search')?.addEventListener('input', renderVendors);
+        select('list-status')?.addEventListener('change', renderVendors);
+        $('new-listing-btn')?.addEventListener('click', () => { resetEditor(); setTab('editor'); });
+        $('editor-cancel')?.addEventListener('click', () => setTab('listings'));
+
+        async function loadVendor(id: number) {
+          const v = vendors.find((x) => x.id === id);
+          if (!v) return;
+          fillEditor(v);
+          setTab('editor');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function fillEditor(v: Vendor | null) {
+          if (input('v-id')) input('v-id')!.value = v ? String(v.id) : '';
+          if (input('v-name')) input('v-name')!.value = v?.name || '';
+          if (input('v-slug')) input('v-slug')!.value = v?.slug || '';
+          if (select('v-category')) select('v-category')!.value = v?.category || 'hotel';
+          if (select('v-region')) select('v-region')!.value = v?.region || 'sarande';
+          if (input('v-location')) input('v-location')!.value = v?.location || '';
+          if (select('v-status')) select('v-status')!.value = v?.status || 'partner';
+          if (input('v-website')) input('v-website')!.value = v?.website || '';
+          if (input('v-whatsapp')) input('v-whatsapp')!.value = v?.whatsapp || '';
+          if (input('v-email')) input('v-email')!.value = v?.contact_email || '';
+          if (input('v-image')) input('v-image')!.value = v?.image || '/images/sarande.jpg';
+          gallery = [...(v?.gallery || [])];
+          const title = $('editor-title');
+          if (title) title.textContent = v ? 'Edit listing: ' + v.name : 'New listing';
+          const del = $('v-delete');
+          del?.classList.toggle('hidden', !v);
+          const link = $('view-listing-link') as HTMLAnchorElement | null;
+          if (link) {
+            link.classList.toggle('hidden', !v);
+            if (v) link.href = '/en/vendors/' + v.slug + '/';
+          }
+          for (const lang of data.locales) {
+            const s = input('l-summary-' + lang);
+            const d = input('l-description-' + lang);
+            const sea = input('l-season-' + lang);
+            const h = input('l-highlights-' + lang);
+            if (s) s.value = v?.summary?.[lang] || '';
+            if (d) d.value = v?.description?.[lang] || '';
+            if (sea) sea.value = v?.season?.[lang] || '';
+            if (h) h.value = (v?.highlights?.[lang] || []).join('\n');
+          }
+          renderGallery();
+          renderImagePreview();
+          activeLang = 'en';
+          renderLangTabs();
+        }
+
+        function resetEditor() {
+          fillEditor(null);
+        }
+
+        function renderImagePreview() {
+          const box = $('v-image-preview');
+          const url = input('v-image')?.value || '';
+          if (box) box.innerHTML = url ? `<img src="${esc(url)}" alt="" class="h-full w-full object-cover" />` : '';
+        }
+        input('v-image')?.addEventListener('input', renderImagePreview);
+
+        function renderGallery() {
+          const box = $('v-gallery-list');
+          if (!box) return;
+          box.innerHTML = gallery.map((url, i) => `
+            <div class="relative">
+              <img src="${esc(url)}" alt="" class="h-20 w-24 rounded-xl object-cover" />
+              <button data-rm-gallery="${i}" type="button" class="absolute -end-2 -top-2 h-6 w-6 rounded-full bg-red-600 text-xs font-bold text-white">×</button>
+            </div>
+          `).join('');
+          box.querySelectorAll<HTMLElement>('[data-rm-gallery]').forEach((b) =>
+            b.addEventListener('click', () => { gallery.splice(Number(b.dataset.rmGallery), 1); renderGallery(); })
+          );
+        }
+
+        $('v-gallery-add')?.addEventListener('click', () => {
+          const url = input('v-gallery-url')?.value.trim();
+          if (url && (url.startsWith('/') || url.startsWith('https://'))) {
+            gallery.push(url);
+            input('v-gallery-url')!.value = '';
+            renderGallery();
+          }
+        });
+
+        async function uploadFile(file: File): Promise<string> {
+          const fd = new FormData();
+          fd.append('file', file);
+          const result = await api('/api/admin/upload', { method: 'POST', body: fd });
+          return result.url as string;
+        }
+
+        input('v-image-upload')?.addEventListener('change', async (e) => {
+          const f = (e.target as HTMLInputElement).files?.[0];
+          if (!f) return;
+          try {
+            const url = await uploadFile(f);
+            if (input('v-image')) input('v-image')!.value = url;
+            renderImagePreview();
+            toast('Photo uploaded.');
+          } catch (error) { toast((error as Error).message, true); }
+        });
+
+        input('v-gallery-upload')?.addEventListener('change', async (e) => {
+          const files = Array.from((e.target as HTMLInputElement).files || []);
+          for (const f of files) {
+            try { gallery.push(await uploadFile(f)); }
+            catch (error) { toast((error as Error).message, true); }
+          }
+          renderGallery();
+        });
+
+        function renderLangTabs() {
+          const tabs = $('lang-tabs');
+          const panels = $('lang-panels');
+          if (!tabs || !panels) return;
+          if (!tabs.dataset.ready) {
+            tabs.innerHTML = data.locales.map((l) =>
+              `<button data-lang="${l}" type="button" class="lang-btn rounded-full px-4 py-2 text-sm font-semibold">${esc(data.localeNames[l] || l)}</button>`
+            ).join('');
+            panels.innerHTML = data.locales.map((l) => `
+              <div id="lang-panel-${l}" class="lang-panel space-y-4">
+                <div>
+                  <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="l-summary-${l}">Short summary</label>
+                  <textarea id="l-summary-${l}" rows="2" class="field"></textarea>
+                </div>
+                <div>
+                  <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="l-description-${l}">Editorial description</label>
+                  <textarea id="l-description-${l}" rows="4" class="field"></textarea>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="l-season-${l}">Best season</label>
+                    <input id="l-season-${l}" class="field" placeholder="May – October" />
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-brand-700" for="l-highlights-${l}">Highlights (one per line)</label>
+                    <textarea id="l-highlights-${l}" rows="4" class="field"></textarea>
+                  </div>
+                </div>
+              </div>
+            `).join('');
+            tabs.querySelectorAll<HTMLElement>('[data-lang]').forEach((b) =>
+              b.addEventListener('click', () => { activeLang = b.dataset.lang || 'en'; renderLangTabs(); })
+            );
+            tabs.dataset.ready = '1';
+          }
+          tabs.querySelectorAll<HTMLElement>('.lang-btn').forEach((b) => {
+            const active = b.dataset.lang === activeLang;
+            b.className = 'lang-btn rounded-full px-4 py-2 text-sm font-semibold ' +
+              (active ? 'bg-brand-900 text-white' : 'border border-black/10 bg-white text-ink/80');
+          });
+          panels.querySelectorAll<HTMLElement>('.lang-panel').forEach((p) =>
+            p.classList.toggle('hidden', p.id !== 'lang-panel-' + activeLang)
+          );
+        }
+
+        function collectVendorPayload() {
+          const season: Localized = {}, summary: Localized = {}, description: Localized = {}, highlights: LocalizedList = {};
+          for (const lang of data.locales) {
+            const sea = input('l-season-' + lang)?.value.trim();
+            const sum = input('l-summary-' + lang)?.value.trim();
+            const desc = input('l-description-' + lang)?.value.trim();
+            const hl = input('l-highlights-' + lang)?.value.split('\n').map((x) => x.trim()).filter(Boolean) || [];
+            if (sea) season[lang] = sea;
+            if (sum) summary[lang] = sum;
+            if (desc) description[lang] = desc;
+            if (hl.length) highlights[lang] = hl;
+          }
+          return {
+            name: input('v-name')?.value || '',
+            slug: input('v-slug')?.value || '',
+            category: select('v-category')?.value || '',
+            region: select('v-region')?.value || '',
+            location: input('v-location')?.value || '',
+            status: select('v-status')?.value || 'preview',
+            website: input('v-website')?.value || '',
+            whatsapp: input('v-whatsapp')?.value || '',
+            contact_email: input('v-email')?.value || '',
+            image: input('v-image')?.value || '/images/sarande.jpg',
+            gallery,
+            season, summary, description, highlights
+          };
+        }
+
+        $('vendor-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const id = input('v-id')?.value;
+          const btn = $('v-save') as HTMLButtonElement | null;
+          if (btn) btn.disabled = true;
+          try {
+            const payload = collectVendorPayload();
+            const result = await api(id ? '/api/admin/vendors/' + id : '/api/admin/vendors', {
+              method: id ? 'PUT' : 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const v = result.vendor as Vendor;
+            const idx = vendors.findIndex((x) => x.id === v.id);
+            if (idx >= 0) vendors[idx] = v; else vendors.unshift(v);
+            fillEditor(v);
+            renderVendors();
+            toast('Listing saved — live at /en/vendors/' + v.slug + '/');
+          } catch (error) { toast((error as Error).message, true); }
+          finally { if (btn) btn.disabled = false; }
+        });
+
+        async function deleteVendor(id: number) {
+          if (!confirm('Delete this listing permanently?')) return;
+          try {
+            await api('/api/admin/vendors/' + id, { method: 'DELETE' });
+            vendors = vendors.filter((v) => v.id !== id);
+            renderVendors();
+            toast('Listing deleted.');
+          } catch (error) { toast((error as Error).message, true); }
+        }
+
+        $('v-delete')?.addEventListener('click', () => {
+          const id = Number(input('v-id')?.value);
+          if (id) deleteVendor(id);
+        });
+
+        async function toggleFeatured(id: number) {
+          const v = vendors.find((x) => x.id === id);
+          if (!v) return;
+          const next = v.status === 'featured' ? 'partner' : 'featured';
+          try {
+            const result = await api('/api/admin/vendors/' + id, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...v, status: next })
+            });
+            vendors[vendors.findIndex((x) => x.id === id)] = result.vendor;
+            renderVendors();
+            toast('Status updated to ' + statusLabel(next) + '.');
+          } catch (error) { toast((error as Error).message, true); }
+        }
+
+        async function duplicateVendor(id: number) {
+          const v = vendors.find((x) => x.id === id);
+          if (!v) return;
+          try {
+            const result = await api('/api/admin/vendors', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...v, name: v.name + ' (copy)', slug: '', status: 'preview' })
+            });
+            vendors.unshift(result.vendor);
+            renderVendors();
+            toast('Duplicate created as a preview listing.');
+          } catch (error) { toast((error as Error).message, true); }
+        }
+
+        // Applications
+        function updatePendingBadge() {
+          const badge = $('pending-badge');
+          if (!badge) return;
+          pendingCount = applications.filter((a) => a.status === 'pending').length;
+          badge.textContent = String(pendingCount);
+          badge.classList.toggle('hidden', pendingCount === 0);
+        }
+
+        function renderApplications() {
+          const box = $('applications-list');
+          if (!box) return;
+          const filter = select('app-filter')?.value || 'pending';
+          const list = applications.filter((a) => !filter || a.status === filter);
+          if (list.length === 0) {
+            box.innerHTML = '<div class="rounded-2xl bg-white p-10 text-center text-sm text-ink/60">No applications in this view.</div>';
+            return;
+          }
+          box.innerHTML = list.map((a) => `
+            <article class="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+              <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h3 class="font-serif text-2xl text-ink">${esc(a.business_name)}</h3>
+                  <p class="mt-1 text-sm text-ink/65">${esc(data.categories[a.category] || a.category)} · ${esc(data.regions[a.region] || a.region)} ${a.location ? '· ' + esc(a.location) : ''}</p>
+                </div>
+                <span class="rounded-full px-3 py-1 text-xs font-semibold ${a.status === 'pending' ? 'bg-amber-100 text-amber-900' : a.status === 'approved' ? 'bg-brand-100 text-brand-900' : 'bg-sand text-ink/60'}">${esc(a.status)}</span>
+              </div>
+              <div class="mt-5 grid gap-2 text-sm text-ink/80 sm:grid-cols-2">
+                <div><b>Contact:</b> ${esc(a.contact_name)} · ${esc(a.email)}</div>
+                <div><b>Phone:</b> ${esc(a.phone || a.whatsapp || '—')}</div>
+                <div><b>Website:</b> ${a.website ? `<a href="${esc(a.website)}" target="_blank" rel="noopener" class="text-brand-700 underline">${esc(a.website)}</a>` : '—'}</div>
+                <div><b>Free shoot:</b> ${a.shoot ? 'Yes' : 'No'} · <b>Submitted:</b> ${esc(a.created_at.slice(0, 10))}</div>
+              </div>
+              ${a.details ? `<p class="mt-4 rounded-xl bg-sand p-4 text-sm leading-7 text-ink/75">${esc(a.details)}</p>` : ''}
+              <div class="mt-5 flex flex-wrap gap-2">
+                ${!a.vendor_id ? `<button data-approve="${a.id}" type="button" class="rounded-full bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800">Approve & create listing</button>` : ''}
+                ${a.status !== 'rejected' ? `<button data-reject="${a.id}" type="button" class="rounded-full border border-black/10 px-4 py-2 text-xs font-semibold">Reject</button>` : ''}
+                <button data-del-app="${a.id}" type="button" class="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-800">Delete</button>
+              </div>
+            </article>
+          `).join('');
+
+          box.querySelectorAll<HTMLElement>('[data-approve]').forEach((b) => b.addEventListener('click', () => approveApplication(Number(b.dataset.approve))));
+          box.querySelectorAll<HTMLElement>('[data-reject]').forEach((b) => b.addEventListener('click', () => setAppStatus(Number(b.dataset.reject), 'rejected')));
+          box.querySelectorAll<HTMLElement>('[data-del-app]').forEach((b) => b.addEventListener('click', () => deleteApplication(Number(b.dataset.delApp))));
+        }
+
+        select('app-filter')?.addEventListener('change', renderApplications);
+
+        async function approveApplication(id: number) {
+          try {
+            const result = await api('/api/admin/applications/' + id + '/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+            applications = applications.map((a) => a.id === id ? result.application : a);
+            vendors.unshift(result.vendor);
+            updatePendingBadge();
+            renderApplications();
+            renderVendors();
+            fillEditor(result.vendor);
+            setTab('editor');
+            toast('Application approved. Complete the translations and save the listing.');
+          } catch (error) { toast((error as Error).message, true); }
+        }
+
+        async function setAppStatus(id: number, status: string) {
+          try {
+            const result = await api('/api/admin/applications/' + id, {
+              method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status })
+            });
+            applications = applications.map((a) => a.id === id ? result.application : a);
+            updatePendingBadge();
+            renderApplications();
+            toast('Application marked ' + status + '.');
+          } catch (error) { toast((error as Error).message, true); }
+        }
+
+        async function deleteApplication(id: number) {
+          if (!confirm('Delete this application permanently?')) return;
+          try {
+            await api('/api/admin/applications/' + id, { method: 'DELETE' });
+            applications = applications.filter((a) => a.id !== id);
+            updatePendingBadge();
+            renderApplications();
+            toast('Application deleted.');
+          } catch (error) { toast((error as Error).message, true); }
+        }
+
+        // Password
+        $('password-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const next = input('pw-next')?.value || '';
+          if (next !== input('pw-confirm')?.value) { toast('New passwords do not match.', true); return; }
+          try {
+            await api('/api/admin/password', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ current: input('pw-current')?.value, next })
+            });
+            await fetch('/api/admin/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+            location.reload();
+          } catch (error) { toast((error as Error).message, true); }
+        });
+
+        // Init
+        const catSelect = select('v-category');
+        const regSelect = select('v-region');
+        if (catSelect) catSelect.innerHTML = Object.entries(data.categories).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+        if (regSelect) regSelect.innerHTML = Object.entries(data.regions).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+        resetEditor();
+        renderVendors();
+        renderApplications();
+        setTab('listings');
+      }
+    </script>
+  </body>
+</html>

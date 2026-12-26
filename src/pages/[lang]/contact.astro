@@ -4,6 +4,8 @@ import { locales, localizedPath, type Locale } from '../../i18n/config';
 import { getDict } from '../../i18n/translations';
 import { getVendorDict } from '../../i18n/vendorTranslations';
 
+export const prerender = true;
+
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
 }

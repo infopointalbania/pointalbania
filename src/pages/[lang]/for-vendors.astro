@@ -3,6 +3,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { locales, localizedPath, type Locale } from '../../i18n/config';
 import { getVendorDict, type VendorCategory, type VendorRegion } from '../../i18n/vendorTranslations';
 
+export const prerender = true;
+
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
 }
@@ -104,32 +106,56 @@ const regions = Object.keys(getVendorDict(locale).regions) as VendorRegion[];
             <span>{f.shoot}</span>
           </label>
           <div><label class="mb-2 block text-sm font-semibold text-ink" for="f-details">{f.details}</label><textarea id="f-details" name="details" rows="5" class="field"></textarea></div>
-          <button type="submit" class="btn-primary">{f.submit}</button>
+          <input type="text" name="company_fax" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+          <input type="hidden" name="locale" value={locale} />
+          <p id="f-status" class="hidden rounded-xl px-4 py-3 text-sm font-medium"></p>
+          <button id="f-submit" type="submit" class="btn-primary">{f.submit}</button>
         </form>
       </div>
     </div>
   </section>
 
-  <script is:inline define:vars={{ submitLabel: f.submit }}>
-    document.getElementById('vendor-form')?.addEventListener('submit', (e) => {
+  <script is:inline define:vars={{ submitting: f.submitting, submitSuccess: f.submitSuccess, submitError: f.submitError, submitLabel: f.submit }}>
+    const form = document.getElementById('vendor-form');
+    form?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const f = e.currentTarget;
-      const val = (id) => f.querySelector('#' + id).value;
-      const lines = [
-        'Name: ' + val('f-name'),
-        'Business: ' + val('f-business'),
-        'Category: ' + val('f-category'),
-        'Region: ' + val('f-region'),
-        'Website: ' + val('f-website'),
-        'Phone / WhatsApp: ' + val('f-phone'),
-        'Email: ' + val('f-email'),
-        'Free photo & video shoot: ' + (f.querySelector('#f-shoot').checked ? 'YES' : 'NO'),
-        '',
-        val('f-details')
-      ];
-      const subject = encodeURIComponent('Point Albania — Vendor application: ' + val('f-business'));
-      const body = encodeURIComponent(lines.join('\n'));
-      window.location.href = 'mailto:info@pointalbania.com?subject=' + subject + '&body=' + body;
+      const status = document.getElementById('f-status');
+      const button = document.getElementById('f-submit');
+      status.classList.remove('hidden');
+      status.className = 'rounded-xl bg-brand-50 px-4 py-3 text-sm font-medium text-brand-900';
+      status.textContent = submitting;
+      button.disabled = true;
+      try {
+        const res = await fetch('/api/applications', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contact_name: form.querySelector('#f-name').value,
+            business_name: form.querySelector('#f-business').value,
+            category: form.querySelector('#f-category').value,
+            region: form.querySelector('#f-region').value,
+            website: form.querySelector('#f-website').value,
+            phone: form.querySelector('#f-phone').value,
+            email: form.querySelector('#f-email').value,
+            shoot: form.querySelector('#f-shoot').checked,
+            details: form.querySelector('#f-details').value,
+            locale: form.querySelector('input[name="locale"]').value,
+            company_fax: form.querySelector('input[name="company_fax"]').value
+          })
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || submitError);
+        }
+        status.className = 'rounded-xl bg-brand-100 px-4 py-3 text-sm font-medium text-brand-900';
+        status.textContent = submitSuccess;
+        form.reset();
+      } catch (err) {
+        status.className = 'rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800';
+        status.textContent = err.message || submitError;
+      } finally {
+        button.disabled = false;
+      }
     });
   </script>
 </BaseLayout>

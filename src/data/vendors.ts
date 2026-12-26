@@ -28,44 +28,6 @@ const bullets = (en: string[], sq: string[], fr: string[], it: string[], de: str
 
 export const vendors: Vendor[] = [
   {
-    slug: 'hotel-6milje-sarande',
-    name: 'Hotel 6milje Sarandë',
-    category: 'hotel',
-    region: 'sarande',
-    location: 'Sarandë',
-    status: 'example',
-    image: '/images/sarande.jpg',
-    gallery: ['/images/sarande.jpg', '/images/sarande-mirror-beach.jpg', '/images/spille-beach.jpg'],
-    season: text('May – October', 'Maj – Tetor', 'Mai – Octobre', 'Maggio – Ottobre', 'Mai – Oktober', 'Май – Октябрь', 'מאי – אוקטובר'),
-    summary: text(
-      'A coastal base in Sarandë for exploring the Ionian Riviera.',
-      'Një bazë bregdetare në Sarandë për të eksploruar Rivierën Joniane.',
-      'Une base côtière à Sarandë pour explorer la Riviera ionienne.',
-      'Una base sul mare a Sarandë per esplorare la Riviera ionica.',
-      'Ein Küstenstandort in Sarandë für die ionische Riviera.',
-      'Приморская база в Саранде для исследования Ионической Ривьеры.',
-      'בסיס חוף בסרנדה לגילוי הריביירה היונית.'
-    ),
-    description: text(
-      'Set on the Sarandë waterfront, this partner profile is designed to showcase the hotel with original drone, FPV and Sony A7 V photography, direct booking links and visibility in seven languages. Final details and media will be confirmed together with the hotel before publication.',
-      'I vendosur në bregdetin e Sarandës, ky profil partner është krijuar për të prezantuar hotelin me fotografi origjinale me dron, FPV dhe Sony A7 V, lidhje direkte rezervimi dhe dukshmëri në shtatë gjuhë. Detajet përfundimtare do të konfirmohen bashkë me hotelin para publikimit.',
-      'Situé sur le front de mer de Sarandë, ce profil est conçu pour présenter l’hôtel avec des photos originales drone, FPV et Sony A7 V, des liens de réservation directs et une visibilité en sept langues.',
-      'Affacciato sul lungomare di Sarandë, questo profilo è pensato per raccontare l’hotel con fotografie originali drone, FPV e Sony A7 V, link di prenotazione diretti e visibilità in sette lingue.',
-      'Direkt an der Promenade von Sarandë: Dieses Partnerprofil zeigt das Hotel mit Original-Drohnen-, FPV- und Sony-A7-V-Aufnahmen, direkten Buchungslinks und Sichtbarkeit in sieben Sprachen.',
-      'На набережной Саранды: этот профиль создан для презентации отеля с оригинальными съёмками с дрона, FPV и Sony A7 V, прямыми ссылками бронирования и видимостью на семи языках.',
-      'על טיילת סרנדה: פרופיל זה נועד להציג את המלון בצילומי רחפן, FPV ו-Sony A7 V מקוריים, קישורי הזמנה ישירים וחשיפה בשבע שפות.'
-    ),
-    highlights: bullets(
-      ['Waterfront location in Sarandë', 'Easy access to Mirror Beach and Corfu ferries', 'Original Point Albania photography included'],
-      ['Vendndodhje në bregdetin e Sarandës', 'Qasje e lehtë te Pasqyra dhe traghetet për Korfuz', 'Fotografi origjinale nga Point Albania'],
-      ['Emplacement sur le front de mer', 'Accès facile à Mirror Beach et aux ferries', 'Photographies originales Point Albania'],
-      ['Posizione sul lungomare', 'Accesso facile a Mirror Beach e ai traghetti', 'Fotografie originali Point Albania'],
-      ['Lage direkt an der Promenade', 'Nah an Mirror Beach und Fähren', 'Originalfotografie von Point Albania'],
-      ['Расположение на набережной', 'Близко к Mirror Beach и паромам', 'Оригинальные фото Point Albania'],
-      ['מיקום על הטיילת', 'גישה נוחה ל-Mirror Beach ולמעבורות', 'צילום מקורי של Point Albania']
-    )
-  },
-  {
     slug: 'riviera-guesthouse-airbnb',
     name: 'Riviera Guesthouse & Airbnb',
     category: 'guesthouse',
