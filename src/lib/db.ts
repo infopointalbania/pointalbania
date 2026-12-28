@@ -1,4 +1,4 @@
-import { Database } from 'node:sqlite';
+import { DatabaseSync as Database } from 'node:sqlite';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
